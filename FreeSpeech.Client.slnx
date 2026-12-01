@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/freespeech.client/">
+    <Project Path="freespeech.client/FreeSpeech.Client.csproj" />
+  </Folder>
+  <Folder Name="/freespeech.console/">
+    <Project Path="freespeech.console/FreeSpeech.Console.csproj" />
+  </Folder>
+  <Folder Name="/freespeech.tests/">
+    <Project Path="freespeech.tests/FreeSpeech.Tests.csproj" />
+  </Folder>
+</Solution>

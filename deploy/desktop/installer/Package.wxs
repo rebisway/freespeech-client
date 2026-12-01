@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  FreeSpeech - P2P Encrypted Messaging
+  Copyright (c) 2024-2026 Thomas Gourgnier
+  Licensed under the GNU Affero General Public License v3.0 or later.
+  SPDX-License-Identifier: AGPL-3.0-or-later
+
+  Windows installer of the desktop client (WiX 5). Per user: no administrator rights, installed under %LocalAppData%\Programs\FreeSpeech.
+  Built by scripts/build-desktop-msi.ps1 from the published folder (self-contained win-x64).
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="FreeSpeech" Manufacturer="Thomas Gourgnier" Version="$(Version)" UpgradeCode="19894840-56D3-47EE-B763-BC2CE903EBC9" Scope="perUser" Compressed="yes">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of FreeSpeech is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+    <Icon Id="FreeSpeech.ico" SourceFile="$(IconFile)" />
+    <Property Id="ARPPRODUCTICON" Value="FreeSpeech.ico" />
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="ProgramsFolder" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="FreeSpeech" />
+      </Directory>
+    </StandardDirectory>
+
+    <ComponentGroup Id="Application" Directory="INSTALLFOLDER">
+      <Files Include="$(PublishDir)\**" />
+    </ComponentGroup>
+
+    <!-- Start menu entry. -->
+    <Component Id="StartMenuShortcut" Directory="ProgramMenuFolder">
+      <Shortcut Id="FreeSpeechShortcut" Name="FreeSpeech" Description="FreeSpeech - P2P Encrypted Messaging" Target="[INSTALLFOLDER]FreeSpeech.exe" WorkingDirectory="INSTALLFOLDER" />
+      <RegistryValue Root="HKCU" Key="Software\FreeSpeech" Name="Installed" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+
+    <Feature Id="Main" Title="FreeSpeech" Level="1">
+      <ComponentGroupRef Id="Application" />
+      <ComponentRef Id="StartMenuShortcut" />
+    </Feature>
+  </Package>
+</Wix>
