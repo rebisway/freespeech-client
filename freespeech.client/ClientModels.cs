@@ -39,6 +39,12 @@ public sealed class CodedInvalidOperationException(string message, string code, 
     public object[] Args { get; } = args;
 }
 
+/// <summary>Values of the "kind" mark of an identity.</summary>
+public static class ClientKinds
+{
+    public const string Hosted = "hosted";
+}
+
 public sealed class ClientOptions
 {
     /// <summary>Directory holding every local file of this profile (identity, contacts, history, files, groups...).</summary>
@@ -61,6 +67,9 @@ public sealed class ClientOptions
 
     /// <summary>Where the database key is kept between runs (DPAPI, Keychain, Keystore...). Default: a plain file — no protection, tests only.</summary>
     public Storage.IKeyCache? KeyCache { get; init; }
+
+    /// <summary><see cref="ClientKinds.Hosted"/> for a client run by a host; null (default) for an application used by a person.</summary>
+    public string? Kind { get; init; }
 
     /// <summary>Test aid: slows the serving side so a transfer can be interrupted mid-file on localhost.</summary>
     public TimeSpan ChunkDelay { get; init; }

@@ -598,6 +598,7 @@
   "limit_quota": "Su servidor limita el volumen enviado por día y ya se ha alcanzado. El envío se reanudará solo dentro de {0}.",
   "limit_rate": "Está enviando más rápido de lo que permite su servidor. El envío se reanudará solo dentro de {0}.",
   "err_not_enough_space": "No hay espacio suficiente en este dispositivo: hacen falta unos {0} MB, quedan {1}.",
+  "err_quota_exceeded": "Se ha alcanzado la cuota de almacenamiento de archivos ({0} MB).",
   "chat_unread": "Mensajes nuevos",
   "a11y_to_bottom": "Ir al último mensaje",
   "act_pin": "Fijar",

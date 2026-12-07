@@ -598,6 +598,7 @@
   "limit_quota": "Your server limits the volume sent per day, and it is used up. Sending resumes by itself in {0}.",
   "limit_rate": "You are sending faster than your server allows. Sending resumes by itself in {0}.",
   "err_not_enough_space": "Not enough space on this device: about {0} MB needed, {1} left.",
+  "err_quota_exceeded": "The file storage quota is reached ({0} MB).",
   "chat_unread": "New messages",
   "a11y_to_bottom": "Go to the latest message",
   "act_pin": "Pin",

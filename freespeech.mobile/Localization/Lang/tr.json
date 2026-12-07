@@ -598,6 +598,7 @@
   "limit_quota": "Sunucunuz günlük gönderilen hacmi sınırlıyor ve bu doldu. Gönderim {0} sonra kendiliğinden devam eder.",
   "limit_rate": "Sunucunuzun izin verdiğinden daha hızlı gönderiyorsunuz. Gönderim {0} sonra kendiliğinden devam eder.",
   "err_not_enough_space": "Bu cihazda yeterli alan yok: yaklaşık {0} MB gerekli, {1} kaldı.",
+  "err_quota_exceeded": "Dosya depolama kotası doldu ({0} MB).",
   "chat_unread": "Yeni mesajlar",
   "a11y_to_bottom": "Son mesaja git",
   "act_pin": "Sabitle",

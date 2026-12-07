@@ -59,6 +59,9 @@ public class Contact
     [JsonPropertyName("servers")] public List<ServerEntry> Servers { get; set; } = [];
     [JsonPropertyName("confirmed_at")] public DateTime ConfirmedAt { get; set; }
 
+    /// <summary>The <see cref="ContactCard.Kind"/> of their latest card.</summary>
+    [JsonPropertyName("kind")] [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Kind { get; set; }
+
     /// <summary>When the user compared the safety number with this contact and found them equal; null while not verified.</summary>
     [JsonPropertyName("verified_at")] public DateTime? VerifiedAt { get; set; }
 

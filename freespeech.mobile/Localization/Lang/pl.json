@@ -598,6 +598,7 @@
   "limit_quota": "Twój serwer ogranicza ilość danych wysyłanych dziennie i została ona wyczerpana. Wysyłanie wznowi się samo za {0}.",
   "limit_rate": "Wysyłasz szybciej, niż pozwala Twój serwer. Wysyłanie wznowi się samo za {0}.",
   "err_not_enough_space": "Za mało miejsca na tym urządzeniu: potrzeba około {0} MB, zostało {1}.",
+  "err_quota_exceeded": "Osiągnięto limit miejsca na pliki ({0} MB).",
   "chat_unread": "Nowe wiadomości",
   "a11y_to_bottom": "Przejdź do ostatniej wiadomości",
   "act_pin": "Przypnij",

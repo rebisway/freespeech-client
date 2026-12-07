@@ -217,6 +217,7 @@ public sealed partial class FreeSpeechClient : IGroupTransport, IAsyncDisposable
             isGroupPeer: (rec, from) => rec.GroupId != null && _groups.IsMember(rec.GroupId, from) && from != _identity.DiscoveryId,
             canTransfer: FileTransfer.Allows);
         _archive = new Archive.ArchiveService(_identity.EncryptionPrivateKey, _attachments);
+        _attachments.Storage = StoragePolicy;
         _groups = new GroupService(_identity, new GroupStore(_db), this, id => _confirmedContacts.FindById(id) != null, RaiseNotice, id => _relay.IsProvisioner(id))
         {
             RequireInvitationApproval = true,   // being added to a group is the user's decision, not the inviter's
@@ -227,7 +228,7 @@ public sealed partial class FreeSpeechClient : IGroupTransport, IAsyncDisposable
         _backup = new BackupService(_identity.EncryptionPrivateKey, _confirmedContacts, _aliases, _history, _attachments.Store, _groups.Store,
             () => new BackupProfile { Nickname = _identity.Nickname, Description = _identity.Description, Photo = _identity.Photo }, _pins,
             () => _identity.Servers.OrderBy(s => s.Priority).Select(s => RelayPool.Normalize(s.Url)).ToList());
-        _contactExchange = new ContactExchangeService(_identity, _relay, _otcEntries, _pendingContacts, _confirmedContacts, (id, key) => _pins.TryPin(id, key));
+        _contactExchange = new ContactExchangeService(_identity, _relay, _otcEntries, _pendingContacts, _confirmedContacts, (id, key) => _pins.TryPin(id, key)) { Kind = _options.Kind };
         _contactExchange.OnContactRequestReceived += card => ContactRequested?.Invoke(card);
         _contactExchange.OnContactConfirmed += contact =>
         {
@@ -277,6 +278,7 @@ public sealed partial class FreeSpeechClient : IGroupTransport, IAsyncDisposable
         _scheduler.OnTick(_groups.SyncAllAsync);
         _scheduler.OnTick(_attachments.ResumeStalledAsync);
         _scheduler.OnTick(RepeatDeviceSyncAsync);
+        _scheduler.OnTick(() => { CleanStorage(); return Task.CompletedTask; });
         _scheduler.Start();
 
         // The outbox goes out now, not at the first tick (30 s later): a sender woken by push for a contact who is already online gets no peer_online,
@@ -608,6 +610,7 @@ public sealed partial class FreeSpeechClient : IGroupTransport, IAsyncDisposable
         existing.Nickname = card.Nickname;
         existing.Photo = card.Photo;
         existing.Description = card.Description;
+        existing.Kind = card.Kind;
         existing.Servers = card.Servers;
         _confirmedContacts.Upsert(existing);
         ContactUpdated?.Invoke(existing);

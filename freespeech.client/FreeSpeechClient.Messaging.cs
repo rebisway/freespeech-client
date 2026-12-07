@@ -422,6 +422,30 @@ public sealed partial class FreeSpeechClient
     /// </summary>
     public TransferPolicy FileTransfer { get; } = new();
 
+    private StoragePolicy _storagePolicy = new();
+
+    /// <summary>Quota and cleanup of the files of this profile (the application stores the user's choice).</summary>
+    public StoragePolicy StoragePolicy
+    {
+        get => _storagePolicy;
+        set
+        {
+            _storagePolicy = value;
+            if (_attachments != null) _attachments.Storage = value;
+        }
+    }
+
+    /// <summary>Bytes the files of this profile take.</summary>
+    public long StorageUsed => _attachments.UsedBytes();
+
+    /// <summary>Applies <see cref="StoragePolicy"/> now (it also runs by itself).</summary>
+    public CleanupResult CleanStorage()
+    {
+        var result = _attachments.Clean();
+        if (result.Files > 0) RaiseNotice($"Storage cleanup: {result.Files} file(s) deleted ({result.Bytes} bytes).");
+        return result;
+    }
+
     /// <summary>The app tells which kind of network the device is on now; downloads that were waiting for Wi-Fi start again when it allows them.</summary>
     public void SetNetwork(NetworkKind network)
     {

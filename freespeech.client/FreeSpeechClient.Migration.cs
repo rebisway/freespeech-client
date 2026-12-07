@@ -371,7 +371,7 @@ public sealed partial class FreeSpeechClient
         {
             _confirmedContacts.Upsert(new Contact
             {
-                DiscoveryId = card.DiscoveryId, Nickname = card.Nickname, Photo = card.Photo, Description = card.Description,
+                DiscoveryId = card.DiscoveryId, Nickname = card.Nickname, Photo = card.Photo, Description = card.Description, Kind = card.Kind,
                 EncryptionPublicKey = card.EncryptionPublicKey, SigningPublicKey = card.SigningPublicKey, Servers = card.Servers,
                 ConfirmedAt = DateTime.UtcNow, LocalName = old.LocalName,
             });

@@ -64,6 +64,9 @@ public class ContactCard
 
     [JsonPropertyName("signing_public_key")] public required string SigningPublicKey { get; set; }
 
+    /// <summary>"hosted" for a client run by a host, omitted otherwise. Informational only: it grants nothing.</summary>
+    [JsonPropertyName("kind")] [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Kind { get; set; }
+
     /// <summary>Ordered by preference (§8 multi-server routing).</summary>
     [JsonPropertyName("servers")] public List<ServerEntry> Servers { get; set; } = [];
 

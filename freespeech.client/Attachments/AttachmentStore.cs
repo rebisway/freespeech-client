@@ -64,6 +64,18 @@ public class AttachmentStore
         catch (Exception ex) when (ex is IOException or ArgumentException or UnauthorizedAccessException or NotSupportedException) { return null; }
     }
 
+    /// <summary>Bytes taken by the attachments folder.</summary>
+    public long UsedBytes()
+    {
+        long total = 0;
+        foreach (var file in new DirectoryInfo(_dir).EnumerateFiles("*", SearchOption.AllDirectories))
+        {
+            try { total += file.Length; }
+            catch (IOException) { /* a part deleted while we were counting */ }
+        }
+        return total;
+    }
+
     /// <summary>Adds a record unless one with the same ref exists (a re-delivered offer); returns the stored one.</summary>
     public AttachmentRecord Add(AttachmentRecord record)
     {

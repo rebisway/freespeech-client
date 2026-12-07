@@ -598,6 +598,7 @@
   "limit_quota": "Dein Server begrenzt das täglich gesendete Volumen, und es ist aufgebraucht. Das Senden wird in {0} automatisch fortgesetzt.",
   "limit_rate": "Du sendest schneller, als dein Server erlaubt. Das Senden wird in {0} automatisch fortgesetzt.",
   "err_not_enough_space": "Nicht genug Platz auf diesem Gerät: etwa {0} MB nötig, {1} frei.",
+  "err_quota_exceeded": "Das Speicherkontingent für Dateien ist erreicht ({0} MB).",
   "chat_unread": "Neue Nachrichten",
   "a11y_to_bottom": "Zur neuesten Nachricht",
   "act_pin": "Anheften",

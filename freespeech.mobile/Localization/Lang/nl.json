@@ -598,6 +598,7 @@
   "limit_quota": "Je server beperkt het dagelijks verzonden volume en dat is op. Het verzenden hervat vanzelf over {0}.",
   "limit_rate": "Je verstuurt sneller dan je server toestaat. Het verzenden hervat vanzelf over {0}.",
   "err_not_enough_space": "Niet genoeg ruimte op dit apparaat: ongeveer {0} MB nodig, {1} over.",
+  "err_quota_exceeded": "Het opslagquotum voor bestanden is bereikt ({0} MB).",
   "chat_unread": "Nieuwe berichten",
   "a11y_to_bottom": "Naar het laatste bericht",
   "act_pin": "Vastzetten",

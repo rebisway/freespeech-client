@@ -99,6 +99,78 @@ public class AttachmentService
 
     public AttachmentStore Store => _store;
 
+    public StoragePolicy Storage { get; set; } = new();
+
+    /// <summary>Bytes taken by the attachments folder (files, parts and proofs).</summary>
+    public long UsedBytes() => _store.UsedBytes();
+
+    /// <summary>Would a new file of this size still fit under the quota, counting what running downloads have yet to write?</summary>
+    private bool FitsQuota(long size, string? exceptRef = null)
+    {
+        if (Storage.QuotaBytes is not { } quota) return true;
+        var expected = _store.All.Where(r => r.State == AttachmentState.Receiving && r.Ref != exceptRef)
+            .Sum(r => Math.Max(0, r.Size - (long)_store.PartIds(r.Ref).Count * ChunkSize));
+        return UsedBytes() + expected + size <= quota;
+    }
+
+    private CodedInvalidOperationException QuotaExceeded() =>
+        new("The storage quota for files is reached.", "quota_exceeded", Storage.QuotaBytes!.Value / (1024 * 1024));
+
+    /// <summary>
+    /// Applies the storage policy: files past their age, then, above the high mark of the quota, the least recently served ones
+    /// down to the low mark. A deleted file behaves as one removed by the user (the message stays). Files being served or
+    /// downloaded are left alone.
+    /// </summary>
+    public CleanupResult Clean(DateTime? now = null)
+    {
+        var policy = Storage;
+        if (policy.MaxAgeDays == null && policy.QuotaBytes == null) return default;
+
+        HashSet<string> busy;
+        lock (_lock) busy = _serving.Keys.Select(k => k[(k.IndexOf('|') + 1)..]).ToHashSet();
+        var all = _store.All;
+        var busyRoots = all.Where(r => r.State == AttachmentState.Receiving || busy.Contains(r.Ref)).Select(r => r.Root).ToHashSet();
+
+        // One entry per stored file: several conversations may share it.
+        var files = all.Where(r => r.State == AttachmentState.Complete && r.Path != null && !busyRoots.Contains(r.Root) && File.Exists(r.Path))
+            .GroupBy(r => r.Path!)
+            .Select(g => (Records: g.ToList(), Size: new FileInfo(g.Key).Length,
+                Added: g.Max(r => r.LastActivityAt), Used: g.Max(r => r.LastServedAt ?? r.LastActivityAt)))
+            .OrderBy(f => f.Used)
+            .ToList();
+
+        var count = 0;
+        long bytes = 0;
+        void Delete((List<AttachmentRecord> Records, long Size, DateTime Added, DateTime Used) file)
+        {
+            foreach (var r in file.Records) RemoveContent(r.Ref);
+            count++;
+            bytes += file.Size;
+        }
+
+        if (policy.MaxAgeDays is { } days)
+        {
+            var limit = (now ?? DateTime.UtcNow).AddDays(-days);
+            foreach (var file in files.Where(f => f.Added < limit).ToList()) { Delete(file); files.Remove(file); }
+        }
+
+        if (policy.QuotaBytes is { } quota)
+        {
+            var used = UsedBytes();
+            if (used > quota * policy.CleanAbovePercent / 100)
+            {
+                var target = quota * policy.CleanDownToPercent / 100;
+                foreach (var file in files)
+                {
+                    if (used <= target) break;
+                    Delete(file);
+                    used -= file.Size;
+                }
+            }
+        }
+        return new CleanupResult(count, bytes);
+    }
+
     /// <summary>Makes the small picture of an image file (the platform decodes it); null = no thumbnails are made, the full file is shown.</summary>
     public IPictureThumbnailer? Pictures { get; set; }
 
@@ -177,6 +249,7 @@ public class AttachmentService
         var storedPath = _store.FindBlob(root);
         if (storedPath == null)
         {
+            if (!FitsQuota(info.Length)) throw QuotaExceeded();
             storedPath = _store.BlobPath(root, info.Name);
             File.Copy(sourcePath, storedPath, overwrite: true);
         }
@@ -265,6 +338,8 @@ public class AttachmentService
             }
             _serving[key] = new Queue<int>(ids);
         }
+        rec.LastServedAt = DateTime.UtcNow;
+        _store.Save();
 
         _ = Task.Run(async () =>
         {
@@ -448,6 +523,7 @@ public class AttachmentService
     public void EnsureRoom(AttachmentRecord rec)
     {
         if (rec.State is AttachmentState.Complete or AttachmentState.Removed || _store.FindCompleteByRoot(rec.Root) != null) return;
+        if (rec.State != AttachmentState.Receiving && !FitsQuota(rec.Size, rec.Ref)) throw QuotaExceeded();
         if (_store.FreeSpace() is not { } free) return;
 
         var held = (long)_store.PartIds(rec.Ref).Count * ChunkSize;
@@ -474,6 +550,8 @@ public class AttachmentService
             _store.Save();
             return $"Already available (same content): {rec.Path}";
         }
+
+        if (rec.State != AttachmentState.Receiving && !FitsQuota(rec.Size, rec.Ref)) return "The storage quota for files is reached.";
 
         // The transfer setting: on a network it forbids, the download waits (the user can say "download anyway"); it restarts by itself on Wi-Fi.
         if (!rec.NetworkOverride && !_canTransfer(rec.Size))

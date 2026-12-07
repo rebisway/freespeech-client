@@ -101,6 +101,9 @@ public class ContactExchangeService
     /// <summary>Our own current card (§5 identity_update payload, or any other future use) — no OTC, unlike <see cref="ExportCard"/>.</summary>
     public ContactCard BuildCurrentCard() => BuildOurCard();
 
+    /// <summary>Announced in our cards (<see cref="ContactCard.Kind"/>).</summary>
+    public string? Kind { get; init; }
+
     public static string SerializeCard(ContactCard card) =>
         Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(JsonSerializer.Serialize(card)));
 
@@ -322,6 +325,7 @@ public class ContactExchangeService
         RevocationPublicKey = _identity.RevocationPublicKey == null ? null : Convert.ToBase64String(_identity.RevocationPublicKey),
         Servers = Relay.RoutePolicy.CardServers(_identity.Servers, _identity.DiscoveryId),
         EnablePush = false,
+        Kind = Kind,
         CreatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
     };
 
@@ -338,6 +342,7 @@ public class ContactExchangeService
         Nickname = card.Nickname,
         Photo = card.Photo,
         Description = card.Description,
+        Kind = card.Kind,
         EncryptionPublicKey = card.EncryptionPublicKey,
         SigningPublicKey = card.SigningPublicKey,
         Servers = card.Servers,

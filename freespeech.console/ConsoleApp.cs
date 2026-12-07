@@ -36,7 +36,7 @@ public partial class ConsoleApp
         // Test aid: FREESPEECH_CHUNK_DELAY_MS slows the serving side so a transfer can be interrupted mid-file on localhost.
         var chunkDelay = int.TryParse(Environment.GetEnvironmentVariable("FREESPEECH_CHUNK_DELAY_MS"), out var delayMs) && delayMs > 0
             ? TimeSpan.FromMilliseconds(delayMs) : default;
-        _client = new FreeSpeechClient(new ClientOptions { ProfileDir = profileDir, ServerUrl = serverUrl, Directories = DirectoryPool.Parse(Environment.GetEnvironmentVariable("FS_DIRECTORIES")), ChunkDelay = chunkDelay, KeyCache = OperatingSystem.IsWindows() ? new DpapiKeyCache(profileDir) : null });
+        _client = new FreeSpeechClient(new ClientOptions { ProfileDir = profileDir, ServerUrl = serverUrl, Directories = DirectoryPool.Parse(Environment.GetEnvironmentVariable("FS_DIRECTORIES")), ChunkDelay = chunkDelay, Kind = Environment.GetEnvironmentVariable("FS_HOSTED") == "1" ? ClientKinds.Hosted : null, KeyCache = OperatingSystem.IsWindows() ? new DpapiKeyCache(profileDir) : null });
     }
 
     public async Task RunAsync()
@@ -134,6 +134,7 @@ public partial class ConsoleApp
                     case "sync": await HandleDeviceSyncAsync(parts); break;
                     case "migrate": await HandleMigrateAsync(parts); break;
                     case "wipe": await HandleWipeAsync(parts); break;
+                    case "storage": HandleStorage(parts); break;
                     case "help": PrintHelp(); break;
                     case "quit":
                     case "exit":
@@ -530,6 +531,30 @@ public partial class ConsoleApp
         Print($"Alias '{parts[1]}' -> {parts[2]}");
     }
 
+    /// <summary>storage [quota &lt;MB&gt;|off] [age &lt;days&gt;|off] [clean]</summary>
+    private void HandleStorage(string[] parts)
+    {
+        var policy = _client.StoragePolicy;
+        var verb = parts.Length > 1 ? parts[1].ToLowerInvariant() : "";
+        var value = parts.Length > 2 && int.TryParse(parts[2], out var n) && n > 0 ? n : (int?)null;
+        var off = parts.Length > 2 && parts[2].Equals("off", StringComparison.OrdinalIgnoreCase);
+        switch (verb)
+        {
+            case "quota" when value != null || off: _client.StoragePolicy = policy with { QuotaBytes = value * 1024L * 1024 }; break;
+            case "age" when value != null || off: _client.StoragePolicy = policy with { MaxAgeDays = value }; break;
+            case "clean":
+                var done = _client.CleanStorage();
+                Print($"{done.Files} file(s) deleted ({done.Bytes} bytes).");
+                break;
+            case "": break;
+            default: PrintError("Usage: storage [quota <MB>|off] | [age <days>|off] | [clean]"); return;
+        }
+        policy = _client.StoragePolicy;
+        Print($"Files    : {_client.StorageUsed} bytes");
+        Print($"Quota    : {(policy.QuotaBytes is { } q ? $"{q / (1024 * 1024)} MB" : "none")}");
+        Print($"Max age  : {(policy.MaxAgeDays is { } d ? $"{d} day(s)" : "none")}");
+    }
+
     /// <summary>card &lt;contact&gt;: everything we hold about a confirmed contact.</summary>
     private void HandleCard(string[] parts)
     {
@@ -539,6 +564,7 @@ public partial class ConsoleApp
         Print($"  Name    : {c.Nickname}");
         Print($"  ID      : {c.DiscoveryId}");
         Print($"  About   : {c.Description ?? "(none)"}");
+        if (c.Kind == ClientKinds.Hosted) Print("  Kind    : hosted client (runs on a server)");
         Print($"  Photo   : {PhotoSize(c.Photo)}");
         Print($"  Servers : {string.Join(", ", c.Servers.OrderBy(s => s.Priority).Select(s => s.Url))}");
         Print($"  Since   : {c.ConfirmedAt:u}");
@@ -680,7 +706,7 @@ public partial class ConsoleApp
                 var rec = _client.ResolveGroup(parts[2]);
                 var state = groups.CurrentState(rec);
                 foreach (var m in groups.Members(rec))   // nicknames as members chose to display them
-                    Print($"  {m.Nickname} [{m.DiscoveryId[..8]}]{(groups.MemberDescription(rec, m.DiscoveryId) is { } about ? $" — {about}" : "")}{(state.Moderators.Contains(m.DiscoveryId) ? " moderator" : "")}{(m.DiscoveryId == state.CreatedBy ? " creator" : "")}{(m.DiscoveryId == me ? " (you)" : "")}");
+                    Print($"  {m.Nickname} [{m.DiscoveryId[..8]}]{(groups.MemberDescription(rec, m.DiscoveryId) is { } about ? $" — {about}" : "")}{(state.Moderators.Contains(m.DiscoveryId) ? " moderator" : "")}{(m.DiscoveryId == state.CreatedBy ? " creator" : "")}{(m.DiscoveryId == me ? " (you)" : "")}{(_client.Contacts.Any(c => c.DiscoveryId == m.DiscoveryId && c.Kind == ClientKinds.Hosted) ? " hosted" : "")}");
                 return;
             }
 
@@ -969,6 +995,8 @@ public partial class ConsoleApp
   group rename <g> <name> | photo <g> <path>|clear | info <g>   Creator: change the group's name/picture (no key rotation)
   profile show | name <nickname> | about <text>|clear | photo <path>|clear   My name, description and picture, sent to contacts and groups
   card <contact>         Everything known about a contact (name, about, picture, servers)
+  storage [quota <MB>|age <days>|clean]
+                         Space taken by files; quota and maximum age ('off' removes), for this session
   group about <g> <text>|clear   Creator: describe the group (no key rotation)
   group reply <g> <#> <text>  Answer message #<#> of the group (see 'group history')
   group demote <g> <x> | forget <g>   Creator: take a moderator role away / delete the local copy of a group you left

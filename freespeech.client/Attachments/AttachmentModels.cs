@@ -120,4 +120,7 @@ public class AttachmentRecord
     [JsonPropertyName("path")] public string? Path { get; set; }
 
     [JsonPropertyName("last_activity_at")] public DateTime LastActivityAt { get; set; } = DateTime.UtcNow;
+
+    /// <summary>When somebody last asked us for this file; null = never. The cleanup keeps what is still asked for.</summary>
+    [JsonPropertyName("last_served_at")] public DateTime? LastServedAt { get; set; }
 }
